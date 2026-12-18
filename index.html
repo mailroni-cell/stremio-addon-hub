@@ -351,10 +351,17 @@
         </div>
       </div>
       <div class="header-actions">
+        <a class="btn btn-success" id="downloadBtn" href="https://www.stremio.com/downloads" target="_blank" rel="noopener">הורד את Stremio</a>
         <button class="btn-secondary" onclick="openSettings()">הגדרות AuthKey</button>
         <button onclick="copyQueue()">העתק תור (<span id="queueCount">0</span>)</button>
       </div>
     </header>
+
+    <div class="panel">
+      <h2>גישה מהירה לתוכן ב-Stremio (דרך Cinemeta)</h2>
+      <div class="card-actions" id="quickLinks"></div>
+      <div class="status-note">הכפתורים פותחים את אפליקציית Stremio ישירות בקטלוג המתאים. נדרשת התקנה של Cinemeta (מותקנת כברירת מחדל בכל חשבון חדש).</div>
+    </div>
 
     <div class="panel">
       <h2>בדיקה והוספה של הרחבה חדשה לפי כתובת Manifest</h2>
@@ -656,6 +663,33 @@
       closeSettings();
       showToast("ה-AuthKey נשמר מקומית בדפדפן");
     }
+
+    const CINEMETA = encodeURIComponent("https://v3-cinemeta.strem.io/manifest.json");
+    const quickLinks = [
+      { label: "סרטי אימה", url: `stremio:///discover/${CINEMETA}/movie/top?genre=Horror` },
+      { label: "סרטי פעולה", url: `stremio:///discover/${CINEMETA}/movie/top?genre=Action` },
+      { label: "סרטי מדע בדיוני", url: `stremio:///discover/${CINEMETA}/movie/top?genre=Sci-Fi` },
+      { label: `סרטים חדשים (${new Date().getFullYear()})`, url: `stremio:///discover/${CINEMETA}/movie/year?genre=${new Date().getFullYear()}` }
+    ];
+    document.getElementById("quickLinks").innerHTML = quickLinks
+      .map(q => `<a class="btn" href="${esc(q.url)}">${esc(q.label)}</a>`).join("");
+
+    (function setupDownload() {
+      const ua = navigator.userAgent || "";
+      const btn = document.getElementById("downloadBtn");
+      if (/android/i.test(ua)) {
+        btn.href = "https://play.google.com/store/apps/details?id=com.stremio.one";
+        btn.textContent = "הורד את Stremio לאנדרואיד (Google Play)";
+      } else if (/iphone|ipad|ipod/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-iPhone / iPad";
+      } else if (/windows/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-Windows";
+      } else if (/macintosh|mac os x/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-Mac";
+      } else if (/linux/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-Linux";
+      }
+    })();
 
     renderAddons();
   </script>
