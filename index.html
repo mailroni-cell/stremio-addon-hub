@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stremio Addon Hub - מנהל הרחבות</title>
+  <style>
+    :root {
+      --bg-main: #0f0d1b;
+      --bg-card: #1a162b;
+      --bg-card-hover: #231e3a;
+      --bg-input: #141124;
+      --accent: #7b5bf5;
+      --accent-hover: #9075ff;
+      --accent-soft: rgba(123, 91, 245, 0.16);
+      --text-main: #f3f1ff;
+      --text-muted: #9e96bf;
+      --border: #2c2647;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #1f1742 0%, var(--bg-main) 45%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7b5bf5, #4f32c9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: bold;
+      box-shadow: 0 6px 18px rgba(123, 91, 245, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button, .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover, .btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .btn-success {
+      background: #16a34a;
+    }
+
+    .btn-success:hover {
+      background: #22c55e;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input[type="text"], input[type="url"], input[type="password"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip.active, .chip:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+
+    .panel h2 {
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+    }
+
+    .panel-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-row input {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: 0.2s ease;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: #463a75;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 4px;
+    }
+
+    .card .desc {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: #c6bef2;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-actions .btn, .card-actions button {
+      flex: 1;
+      justify-content: center;
+      font-size: 0.85rem;
+      padding: 8px 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #1f1a36;
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .modal h2 {
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .status-note {
+      font-size: 0.84rem;
+      margin-top: 8px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Stremio Addon Hub</h1>
+          <p>חיפוש, בדיקת manifest.json והתקנה מהירה לחשבון ה-Stremio שלך</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" onclick="openSettings()">הגדרות AuthKey</button>
+        <button onclick="copyQueue()">העתק תור (<span id="queueCount">0</span>)</button>
+      </div>
+    </header>
+
+    <div class="panel">
+      <h2>בדיקה והוספה של הרחבה חדשה לפי כתובת Manifest</h2>
+      <div class="panel-row">
+        <input type="url" id="customManifestUrl" placeholder="הדבק כתובת https://.../manifest.json" />
+        <button onclick="verifyAndAddManifest()">בדוק והוסף למאגר</button>
+      </div>
+      <div class="status-note" id="verifyStatus">תומך בכל שרת Stremio Addon שמאפשר גישת CORS ומחזיר קובץ manifest.json תקין.</div>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="חפש הרחבות לפי שם, נושא או תיאור (למשל: כתוביות, עברית, 4K, סרטים)..." oninput="renderAddons()" />
+      <button class="btn-secondary" onclick="resetFilters()">נקה סינון</button>
+    </div>
+
+    <div class="filters" id="filterBar">
+      <div class="chip active" data-filter="all" onclick="setFilter('all')">הכל</div>
+      <div class="chip" data-filter="stream" onclick="setFilter('stream')">זרמים (Stream)</div>
+      <div class="chip" data-filter="subtitles" onclick="setFilter('subtitles')">כתוביות (Subtitles)</div>
+      <div class="chip" data-filter="catalog" onclick="setFilter('catalog')">קטלוגים (Catalog)</div>
+      <div class="chip" data-filter="meta" onclick="setFilter('meta')">מטא-דאטה (Meta)</div>
+    </div>
+
+    <div class="grid" id="addonGrid"></div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>הגדרות AuthKey (שמירה מקומית בלבד)</h2>
+      <p>המפתח נשמר אך ורק ב-LocalStorage של הדפדפן במחשב שלך ואינו נשלח לשום שרת צד שלישי.</p>
+      <input type="password" id="authKeyInput" placeholder="הדבק כאן את ה-AuthKey שלך מ-Stremio..." />
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeSettings()">ביטול</button>
+        <button onclick="saveSettings()">שמור מקומית</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const defaultAddons = [
+      {
+        id: "community.cinemeta",
+        name: "Cinemeta",
+        description: "קטלוג הסרטים והסדרות הבסיסי של Stremio עם מטא-דאטה מלא.",
+        manifestUrl: "https://v3-cinemeta.strem.io/manifest.json",
+        resources: ["catalog", "meta"],
+        types: ["movie", "series"]
+      },
+      {
+        id: "community.opensubtitles.v3",
+        name: "OpenSubtitles v3",
+        description: "מאגר כתוביות רחב לסרטים וסדרות בשפות רבות, כולל עברית.",
+        manifestUrl: "https://opensubtitles-v3.strem.io/manifest.json",
+        resources: ["subtitles"],
+        types: ["movie", "series"]
+      },
+      {
+        id: "community.watchhub",
+        name: "WatchHub",
+        description: "מציג היכן ניתן לצפות בסרטים וסדרות בשירותי סטרימינג רשמיים.",
+        manifestUrl: "https://watchhub.strem.io/manifest.json",
+        resources: ["stream"],
+        types: ["movie", "series"]
+      },
+      {
+        id: "community.tmdb.catalog",
+        name: "TMDB Addon",
+        description: "קטלוגים ומטא-דאטה מתקדמים מ-TMDB עם אפשרויות סינון לפי ז'אנרים ושפות.",
+        manifestUrl: "https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json",
+        resources: ["catalog", "meta"],
+        types: ["movie", "series"]
+      },
+      {
+        id: "community.cyberflix.catalog",
+        name: "Cyberflix Catalog",
+        description: "מארגן שורות תוכן לפי פלטפורמות סטרימינג (נטפליקס, אפל TV, דיסני+ ועוד).",
+        manifestUrl: "https://cyberflix.elfhosted.com/manifest.json",
+        resources: ["catalog"],
+        types: ["movie", "series"]
+      },
+      {
+        id: "community.streaming.catalogs",
+        name: "Streaming Catalogs",
+        description: "תצוגת תכנים פופולריים מחולקת לפי ספקי סטרימינג ומדינות.",
+        manifestUrl: "https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club/manifest.json",
+        resources: ["catalog"],
+        types: ["movie", "series"]
+      }
+    ];
+
+    function loadJson(key, fallback) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(v) ? v : fallback;
+      } catch (e) { return fallback; }
+    }
+    function esc(t) {
+      return String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+
+    let addons = loadJson("stremio_hub_addons", defaultAddons);
+    let queue = loadJson("stremio_hub_queue", []);
+    let currentFilter = "all";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function toStremioProtocol(url) {
+      return url.replace(/^https?:\/\//i, "stremio://");
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.filter === filter);
+      });
+      renderAddons();
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      setFilter("all");
+    }
+
+    function toggleQueue(url) {
+      const idx = queue.indexOf(url);
+      if (idx === -1) {
+        queue.push(url);
+        showToast("נוסף לתור ההתקנה");
+      } else {
+        queue.splice(idx, 1);
+        showToast("הוסר מתור ההתקנה");
+      }
+      localStorage.setItem("stremio_hub_queue", JSON.stringify(queue));
+      document.getElementById("queueCount").textContent = queue.length;
+      renderAddons();
+    }
+
+    function copyQueue() {
+      if (!queue.length) {
+        showToast("תור ההתקנה ריק");
+        return;
+      }
+      navigator.clipboard.writeText(queue.join("\n"))
+        .then(() => showToast("קישורי תור ההתקנה הועתקו ללוח"))
+        .catch(() => showToast("לא ניתן להעתיק ללוח"));
+    }
+
+    function renderAddons() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("addonGrid");
+      document.getElementById("queueCount").textContent = queue.length;
+
+      const filtered = addons.filter(a => {
+        const matchesFilter = currentFilter === "all" || (a.resources || []).includes(currentFilter);
+        const text = `${a.name} ${a.description} ${(a.types || []).join(" ")} ${(a.resources || []).join(" ")}`.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        return matchesFilter && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="color: var(--text-muted); grid-column: 1 / -1; text-align: center; padding: 30px;">לא נמצאו הרחבות תואמות לסינון הנוכחי.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(a => {
+        const inQueue = queue.includes(a.manifestUrl);
+        const installHref = toStremioProtocol(a.manifestUrl);
+        const badges = [...(a.resources || []), ...(a.types || [])]
+          .map(b => `<span class="badge">${esc(b)}</span>`).join("");
+
+        return `
+          <div class="card">
+            <div>
+              <div class="card-top">
+                <h3>${esc(a.name)}</h3>
+              </div>
+              <p class="desc">${esc(a.description || "ללא תיאור")}</p>
+              <div class="badges">${badges}</div>
+            </div>
+            <div class="card-actions">
+              <a class="btn" href="${esc(installHref)}">התקן ב-Stremio</a>
+              <button class="btn-secondary" data-url="${esc(a.manifestUrl)}" onclick="toggleQueue(this.dataset.url)">${inQueue ? "בתור ✓" : "הוסף לתור"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function verifyAndAddManifest() {
+      const input = document.getElementById("customManifestUrl");
+      const status = document.getElementById("verifyStatus");
+      const url = input.value.trim();
+
+      if (!url || !url.startsWith("http")) {
+        status.textContent = "נא להזין כתובת HTTP/HTTPS תקינה.";
+        return;
+      }
+
+      status.textContent = "בודק זמינות וקורא manifest.json...";
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const manifest = await res.json();
+        if (!manifest.name) throw new Error("חסר שדה name ב-manifest");
+
+        const resources = (manifest.resources || []).map(r => typeof r === "string" ? r : r.name);
+        const newAddon = {
+          id: manifest.id || url,
+          name: manifest.name,
+          description: manifest.description || "הרחבה מותאמת אישית",
+          manifestUrl: url,
+          resources,
+          types: manifest.types || []
+        };
+
+        addons = [newAddon, ...addons.filter(a => a.manifestUrl !== url)];
+        localStorage.setItem("stremio_hub_addons", JSON.stringify(addons));
+        input.value = "";
+        status.textContent = `ההרחבה "${newAddon.name}" אומתה ונוספה למאגר בהצלחה.`;
+        showToast("הרחבה נוספה בהצלחה");
+        renderAddons();
+      } catch (err) {
+        status.textContent = `שגיאה בבדיקה: ${err.message}. ודא שהכתובת תקינה ושהשרת מאפשר CORS.`;
+      }
+    }
+
+    function openSettings() {
+      document.getElementById("authKeyInput").value = localStorage.getItem("stremio_auth_key") || "";
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function saveSettings() {
+      const val = document.getElementById("authKeyInput").value.trim();
+      localStorage.setItem("stremio_auth_key", val);
+      closeSettings();
+      showToast("ה-AuthKey נשמר מקומית בדפדפן");
+    }
+
+    renderAddons();
+  </script>
+</body>
+</html>
