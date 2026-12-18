@@ -371,6 +371,8 @@
       <button class="btn-secondary" onclick="resetFilters()">נקה סינון</button>
     </div>
 
+    <div class="status-note" id="catalogStatus">טוען את הקטלוג הרשמי של Stremio...</div>
+
     <div class="filters" id="filterBar">
       <div class="chip active" data-filter="all" onclick="setFilter('all')">הכל</div>
       <div class="chip" data-filter="stream" onclick="setFilter('stream')">זרמים (Stream)</div>
@@ -383,6 +385,7 @@
 
     <div class="filters" id="genreBar">
       <div class="chip active" data-genre="all" onclick="setGenre('all')">כל הז'אנרים</div>
+      <div class="chip" data-genre="new" onclick="setGenre('new')">סרטים חדשים</div>
       <div class="chip" data-genre="action" onclick="setGenre('action')">אקשן</div>
       <div class="chip" data-genre="horror" onclick="setGenre('horror')">אימה</div>
       <div class="chip" data-genre="comedy" onclick="setGenre('comedy')">קומדיה</div>
@@ -493,6 +496,46 @@
     let currentFilter = "all";
     let currentGenre = "all";
     let currentType = "all";
+    let catalog = [];
+
+    const GENRE_RX = {
+      action: /action/i, horror: /horror|scary|halloween|slasher|creepy/i, comedy: /comedy|sitcom/i,
+      drama: /drama/i, scifi: /sci-?fi|science fiction/i, thriller: /thriller|suspense/i,
+      romance: /romance|romantic/i, fantasy: /fantasy/i, documentary: /documentar/i,
+      family: /family|kids|children|christmas/i, animation: /animation|anime|cartoon/i,
+      mystery: /mystery/i, crime: /crime/i, war: /\bwar\b/i, adventure: /adventure/i,
+      new: /now playing|in cinemas|in theaters|in theatres|new releases?|upcoming|recent releases|box office|trending/i
+    };
+
+    function tagGenres(m) {
+      const cats = (m.catalogs || []).map(c => (c.name || "") + " " + ((c.extra || []).flatMap(e => e.options || []).join(" "))).join(" ");
+      const text = (m.name || "") + " " + (m.description || "") + " " + cats;
+      return Object.keys(GENRE_RX).filter(g => GENRE_RX[g].test(text));
+    }
+
+    async function loadCatalog() {
+      const st = document.getElementById("catalogStatus");
+      try {
+        const r = await fetch("https://api.strem.io/addonscollection.json");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const d = await r.json();
+        catalog = d.filter(x => x && x.manifest && x.transportUrl && x.manifest.name).map(x => {
+          const m = x.manifest, bh = m.behaviorHints || {};
+          return {
+            id: m.id, name: m.name, description: m.description || "",
+            manifestUrl: x.transportUrl,
+            resources: (m.resources || []).map(r => typeof r === "string" ? r : r.name),
+            types: m.types || [], genres: tagGenres(m),
+            extra: (m.catalogs || []).map(c => c.name || "").join(" "),
+            configurable: !!bh.configurable, needsConfig: !!bh.configurationRequired
+          };
+        });
+        st.textContent = "נטענו " + catalog.length + " הרחבות מהקטלוג הרשמי של Stremio. החיפוש מחפש בשם, בתיאור ובשמות הקטלוגים של כל הרחבה.";
+      } catch (e) {
+        st.textContent = "לא ניתן לטעון את הקטלוג הרשמי כרגע. מוצגות רק ההרחבות המקומיות.";
+      }
+      renderAddons();
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -566,9 +609,11 @@
       const grid = document.getElementById("addonGrid");
       document.getElementById("queueCount").textContent = queue.length;
 
-      const filtered = addons.filter(a => {
+      const known = new Set(addons.map(a => a.manifestUrl));
+      const pool = [...addons, ...catalog.filter(c => !known.has(c.manifestUrl))];
+      const filtered = pool.filter(a => {
         const matchesFilter = currentFilter === "all" || (a.resources || []).includes(currentFilter);
-        const text = `${a.name} ${a.description} ${(a.types || []).join(" ")} ${(a.resources || []).join(" ")}`.toLowerCase();
+        const text = `${a.name} ${a.description} ${(a.types || []).join(" ")} ${(a.resources || []).join(" ")} ${a.extra || ""}`.toLowerCase();
         const matchesQuery = !query || text.includes(query);
         const matchesType = currentType === "all" || (a.types || []).includes(currentType);
         const matchesGenre = currentGenre === "all" || (a.genres || []).includes(currentGenre);
@@ -584,7 +629,8 @@
         const inQueue = queue.includes(a.manifestUrl);
         const installHref = toStremioProtocol(a.manifestUrl);
         const badges = [...(a.resources || []), ...(a.types || [])]
-          .map(b => `<span class="badge">${esc(b)}</span>`).join("");
+          .map(b => `<span class="badge">${esc(b)}</span>`).join("") + (a.needsConfig ? '<span class="badge">דורשת הגדרה</span>' : "");
+        const cfgHref = a.configurable ? a.manifestUrl.replace(/manifest\.json.*$/, "configure") : "";
 
         return `
           <div class="card">
@@ -597,6 +643,7 @@
             </div>
             <div class="card-actions">
               <a class="btn" href="${esc(installHref)}">התקן ב-Stremio</a>
+              ${cfgHref ? `<a class="btn-secondary" target="_blank" rel="noopener" href="${esc(cfgHref)}" style="text-decoration:none;display:inline-flex;align-items:center;">הגדרה</a>` : ""}
               <button class="btn-secondary" data-url="${esc(a.manifestUrl)}" onclick="toggleQueue(this.dataset.url)">${inQueue ? "בתור ✓" : "הוסף לתור"}</button>
             </div>
           </div>
@@ -701,6 +748,7 @@
       });
     })();
 
+    loadCatalog();
     renderAddons();
   </script>
 </body>
