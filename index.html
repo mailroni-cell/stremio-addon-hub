@@ -386,6 +386,7 @@
     <div class="filters" id="genreBar">
       <div class="chip active" data-genre="all" onclick="setGenre('all')">כל הז'אנרים</div>
       <div class="chip" data-genre="new" onclick="setGenre('new')">סרטים חדשים</div>
+      <div class="chip" data-genre="builder" onclick="setGenre('builder')">קטלוג לפי ז'אנר (בהגדרה אישית)</div>
       <div class="chip" data-genre="action" onclick="setGenre('action')">אקשן</div>
       <div class="chip" data-genre="horror" onclick="setGenre('horror')">אימה</div>
       <div class="chip" data-genre="comedy" onclick="setGenre('comedy')">קומדיה</div>
@@ -504,8 +505,13 @@
       romance: /romance|romantic/i, fantasy: /fantasy/i, documentary: /documentar/i,
       family: /family|kids|children|christmas/i, animation: /animation|anime|cartoon/i,
       mystery: /mystery/i, crime: /crime/i, war: /\bwar\b/i, adventure: /adventure/i,
+      builder: /build your own|custom catalogs?|create (your own |custom |personali[sz]ed )?catalogs?|personali[sz]ed (movie|catalogs?)|genre filter|filter[^.]{0,40}genre|by genre|genre catalogs?|browse movies by/i,
       new: /now playing|in cinemas|in theaters|in theatres|new releases?|upcoming|recent releases|box office|trending/i
     };
+
+    function tagText(text) {
+      return Object.keys(GENRE_RX).filter(g => GENRE_RX[g].test(text));
+    }
 
     function tagGenres(m) {
       const cats = (m.catalogs || []).map(c => (c.name || "") + " " + ((c.extra || []).flatMap(e => e.options || []).join(" "))).join(" ");
@@ -530,7 +536,29 @@
             configurable: !!bh.configurable, needsConfig: !!bh.configurationRequired
           };
         });
-        st.textContent = "נטענו " + catalog.length + " הרחבות מהקטלוג הרשמי של Stremio. החיפוש מחפש בשם, בתיאור ובשמות הקטלוגים של כל הרחבה.";
+        const official = catalog.length;
+        let extraCount = 0;
+        try {
+          const r2 = await fetch("addons-data.json");
+          if (r2.ok) {
+            const rows = await r2.json();
+            const seen = new Set(catalog.map(c => c.manifestUrl));
+            rows.forEach(row => {
+              const [name, url, desc, body] = row;
+              if (!url || seen.has(url)) return;
+              seen.add(url);
+              const text = name + " " + desc + " " + body;
+              catalog.push({
+                id: url, name, description: desc || (body || "").slice(0, 200),
+                manifestUrl: url, resources: [], types: [],
+                genres: tagText(text), extra: body || "",
+                configurable: true, needsConfig: false
+              });
+              extraCount++;
+            });
+          }
+        } catch (e) { /* optional source */ }
+        st.textContent = "נטענו " + catalog.length + " הרחבות: " + official + " מהקטלוג הרשמי של Stremio ו-" + extraCount + " ממדריך ההרחבות הקהילתי. החיפוש מחפש בשם, בתיאור ובתוכן של כל הרחבה.";
       } catch (e) {
         st.textContent = "לא ניתן לטעון את הקטלוג הרשמי כרגע. מוצגות רק ההרחבות המקומיות.";
       }
