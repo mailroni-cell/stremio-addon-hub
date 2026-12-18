@@ -358,9 +358,14 @@
     </header>
 
     <div class="panel">
-      <h2>גישה מהירה לתוכן ב-Stremio (דרך Cinemeta)</h2>
-      <div class="card-actions" id="quickLinks"></div>
-      <div class="status-note">הכפתורים פותחים את אפליקציית Stremio ישירות בקטלוג המתאים. נדרשת התקנה של Cinemeta (מותקנת כברירת מחדל בכל חשבון חדש).</div>
+      <h2>חיפוש הרחבות לפי נושא</h2>
+      <div class="card-actions">
+        <a class="btn" target="_blank" rel="noopener" href="https://stremio-addons.net/addons?query=horror">הרחבות אימה</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://stremio-addons.net/addons?query=action">הרחבות פעולה</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://stremio-addons.net/addons?query=sci-fi">הרחבות מדע בדיוני</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://stremio-addons.net/addons?query=cinemas">סרטים חדשים בקולנוע</a>
+      </div>
+      <div class="status-note">הקישורים פותחים את מדריך ההרחבות הקהילתי stremio-addons.net מסונן לפי נושא. רוב ההרחבות שם דורשות הגדרה בעמוד שלהן לפני ההתקנה. אפשר להדביק את כתובת ה-manifest שלהן בלוח "בדיקה והוספה" למטה.</div>
     </div>
 
     <div class="panel">
@@ -664,57 +669,21 @@
       showToast("ה-AuthKey נשמר מקומית בדפדפן");
     }
 
-    const CINEMETA = encodeURIComponent("https://v3-cinemeta.strem.io/manifest.json");
-    const quickLinks = [
-      { label: "סרטי אימה", url: `stremio:///discover/${CINEMETA}/movie/top?genre=Horror` },
-      { label: "סרטי פעולה", url: `stremio:///discover/${CINEMETA}/movie/top?genre=Action` },
-      { label: "סרטי מדע בדיוני", url: `stremio:///discover/${CINEMETA}/movie/top?genre=Sci-Fi` },
-      { label: `סרטים חדשים (${new Date().getFullYear()})`, url: `stremio:///discover/${CINEMETA}/movie/year?genre=${new Date().getFullYear()}` }
-    ];
-    document.getElementById("quickLinks").innerHTML = quickLinks
-      .map(q => `<a class="btn" href="${esc(q.url)}">${esc(q.label)}</a>`).join("");
-
     (function setupDownload() {
       const ua = navigator.userAgent || "";
       const btn = document.getElementById("downloadBtn");
-      let os = "";
-      let url = "https://www.stremio.com/downloads";
-      if (/android/i.test(ua)) { os = "אנדרואיד"; url = "https://play.google.com/store/apps/details?id=com.stremio.one"; }
-      else if (/iphone|ipad|ipod/i.test(ua)) os = "iPhone / iPad";
-      else if (/windows/i.test(ua)) os = "Windows";
-      else if (/macintosh|mac os x/i.test(ua)) os = "Mac";
-      else if (/linux/i.test(ua)) os = "Linux";
-
-      function installedFlag() { try { return localStorage.getItem("stremio_installed") === "1"; } catch (e) { return false; } }
-      function setFlag(v) { try { localStorage.setItem("stremio_installed", v ? "1" : "0"); } catch (e) {} }
-      function refreshLabel() {
-        btn.textContent = installedFlag() ? "פתח את Stremio" : ("פתח / הורד את Stremio" + (os ? " ל-" + os : ""));
+      if (/android/i.test(ua)) {
+        btn.href = "https://play.google.com/store/apps/details?id=com.stremio.one";
+        btn.textContent = "הורד את Stremio לאנדרואיד (Google Play)";
+      } else if (/iphone|ipad|ipod/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-iPhone / iPad";
+      } else if (/windows/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-Windows";
+      } else if (/macintosh|mac os x/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-Mac";
+      } else if (/linux/i.test(ua)) {
+        btn.textContent = "הורד את Stremio ל-Linux";
       }
-      refreshLabel();
-
-      btn.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        let opened = false;
-        const mark = () => { opened = true; };
-        window.addEventListener("blur", mark, { once: true });
-        document.addEventListener("visibilitychange", mark, { once: true });
-        window.addEventListener("pagehide", mark, { once: true });
-        window.location.href = "stremio:///";
-        setTimeout(() => {
-          window.removeEventListener("blur", mark);
-          document.removeEventListener("visibilitychange", mark);
-          window.removeEventListener("pagehide", mark);
-          if (opened) {
-            setFlag(true);
-            showToast("פותח את Stremio...");
-          } else {
-            setFlag(false);
-            showToast("Stremio לא נמצא במכשיר - עובר לדף ההורדה");
-            window.location.href = url;
-          }
-          refreshLabel();
-        }, 1800);
-      });
     })();
 
     renderAddons();
