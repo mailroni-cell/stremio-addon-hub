@@ -376,6 +376,24 @@
       <div class="chip" data-filter="subtitles" onclick="setFilter('subtitles')">כתוביות (Subtitles)</div>
       <div class="chip" data-filter="catalog" onclick="setFilter('catalog')">קטלוגים (Catalog)</div>
       <div class="chip" data-filter="meta" onclick="setFilter('meta')">מטא-דאטה (Meta)</div>
+      <div class="chip" data-type="movie" onclick="setType('movie')">סרטים</div>
+      <div class="chip" data-type="series" onclick="setType('series')">סדרות</div>
+    </div>
+
+    <div class="filters" id="genreBar">
+      <div class="chip active" data-genre="all" onclick="setGenre('all')">כל הז'אנרים</div>
+      <div class="chip" data-genre="action" onclick="setGenre('action')">אקשן</div>
+      <div class="chip" data-genre="horror" onclick="setGenre('horror')">אימה</div>
+      <div class="chip" data-genre="comedy" onclick="setGenre('comedy')">קומדיה</div>
+      <div class="chip" data-genre="drama" onclick="setGenre('drama')">דרמה</div>
+      <div class="chip" data-genre="scifi" onclick="setGenre('scifi')">מדע בדיוני</div>
+      <div class="chip" data-genre="thriller" onclick="setGenre('thriller')">מתח</div>
+      <div class="chip" data-genre="romance" onclick="setGenre('romance')">רומנטי</div>
+      <div class="chip" data-genre="fantasy" onclick="setGenre('fantasy')">פנטזיה</div>
+      <div class="chip" data-genre="documentary" onclick="setGenre('documentary')">תיעודי</div>
+      <div class="chip" data-genre="family" onclick="setGenre('family')">משפחה</div>
+      <div class="chip" data-genre="animation" onclick="setGenre('animation')">אנימציה</div>
+      <div class="chip" data-genre="anime" onclick="setGenre('anime')">אנימה</div>
     </div>
 
     <div class="grid" id="addonGrid"></div>
@@ -403,7 +421,8 @@
         description: "קטלוג הסרטים והסדרות הבסיסי של Stremio עם מטא-דאטה מלא.",
         manifestUrl: "https://v3-cinemeta.strem.io/manifest.json",
         resources: ["catalog", "meta"],
-        types: ["movie", "series"]
+        types: ["movie", "series"],
+        genres: ["action","adventure","animation","comedy","crime","documentary","drama","family","fantasy","horror","mystery","romance","scifi","thriller","war"]
       },
       {
         id: "community.opensubtitles.v3",
@@ -427,7 +446,8 @@
         description: "קטלוגים ומטא-דאטה מתקדמים מ-TMDB עם אפשרויות סינון לפי ז'אנרים ושפות.",
         manifestUrl: "https://94c8cb9f702d-tmdb-addon.baby-beamup.club/manifest.json",
         resources: ["catalog", "meta"],
-        types: ["movie", "series"]
+        types: ["movie", "series"],
+        genres: ["action","adventure","animation","comedy","crime","documentary","drama","family","fantasy","horror","mystery","romance","scifi","thriller","war"]
       },
       {
         id: "community.cyberflix.catalog",
@@ -445,6 +465,16 @@
         resources: ["catalog"],
         types: ["movie", "series"]
       }
+      ,
+      {
+        id: "community.anime.kitsu",
+        name: "Anime Kitsu",
+        description: "קטלוג אנימה (סדרות וסרטים) מבוסס Kitsu, כולל מטא-דאטה וכתוביות.",
+        manifestUrl: "https://anime-kitsu.strem.fun/manifest.json",
+        resources: ["catalog", "meta", "subtitles"],
+        types: ["anime", "movie", "series"],
+        genres: ["anime", "animation"]
+      }
     ];
 
     function loadJson(key, fallback) {
@@ -460,6 +490,8 @@
     let addons = loadJson("stremio_hub_addons", defaultAddons);
     let queue = loadJson("stremio_hub_queue", []);
     let currentFilter = "all";
+    let currentGenre = "all";
+    let currentType = "all";
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -474,14 +506,33 @@
 
     function setFilter(filter) {
       currentFilter = filter;
-      document.querySelectorAll(".chip").forEach(c => {
+      document.querySelectorAll("#filterBar .chip[data-filter]").forEach(c => {
         c.classList.toggle("active", c.dataset.filter === filter);
+      });
+      renderAddons();
+    }
+
+    function setType(type) {
+      currentType = currentType === type ? "all" : type;
+      document.querySelectorAll("#filterBar .chip[data-type]").forEach(c => {
+        c.classList.toggle("active", c.dataset.type === currentType);
+      });
+      renderAddons();
+    }
+
+    function setGenre(genre) {
+      currentGenre = genre;
+      document.querySelectorAll("#genreBar .chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.genre === genre);
       });
       renderAddons();
     }
 
     function resetFilters() {
       document.getElementById("searchInput").value = "";
+      currentType = "all";
+      document.querySelectorAll("#filterBar .chip[data-type]").forEach(c => c.classList.remove("active"));
+      setGenre("all");
       setFilter("all");
     }
 
@@ -518,7 +569,9 @@
         const matchesFilter = currentFilter === "all" || (a.resources || []).includes(currentFilter);
         const text = `${a.name} ${a.description} ${(a.types || []).join(" ")} ${(a.resources || []).join(" ")}`.toLowerCase();
         const matchesQuery = !query || text.includes(query);
-        return matchesFilter && matchesQuery;
+        const matchesType = currentType === "all" || (a.types || []).includes(currentType);
+        const matchesGenre = currentGenre === "all" || (a.genres || []).includes(currentGenre);
+        return matchesFilter && matchesQuery && matchesType && matchesGenre;
       });
 
       if (!filtered.length) {
