@@ -371,6 +371,26 @@
       <button class="btn-secondary" onclick="resetFilters()">נקה סינון</button>
     </div>
 
+    <div class="panel">
+      <h2>חיפוש תוכן בתוך Stremio</h2>
+      <div class="panel-row" style="flex-wrap:wrap;gap:8px;">
+        <input type="text" id="cSearchName" placeholder="שם סרט או סדרה (אופציונלי)" />
+        <select id="cSearchType" style="padding:10px;border-radius:8px;border:1px solid var(--border,#444);background:var(--card-bg,#1f1f2b);color:inherit;font:inherit;"><option value="movie">סרטים</option><option value="series">סדרות</option></select>
+        <select id="cSearchGenre" style="padding:10px;border-radius:8px;border:1px solid var(--border,#444);background:var(--card-bg,#1f1f2b);color:inherit;font:inherit;">
+          <option value="">כל הסגנונות</option>
+          <option value="Action">אקשן</option><option value="Adventure">הרפתקאות</option><option value="Animation">אנימציה</option>
+          <option value="Comedy">קומדיה</option><option value="Crime">פשע</option><option value="Documentary">תיעודי</option>
+          <option value="Drama">דרמה</option><option value="Family">משפחה</option><option value="Fantasy">פנטזיה</option>
+          <option value="History">היסטוריה</option><option value="Horror">אימה</option><option value="Mystery">מסתורין</option>
+          <option value="Romance">רומנטי</option><option value="Sci-Fi">מדע בדיוני</option><option value="Thriller">מתח</option>
+          <option value="War">מלחמה</option><option value="Western">מערבון</option>
+        </select>
+        <select id="cSearchYear" style="padding:10px;border-radius:8px;border:1px solid var(--border,#444);background:var(--card-bg,#1f1f2b);color:inherit;font:inherit;"><option value="">כל השנים</option></select>
+        <button onclick="openContentSearch()">פתח ב-Stremio</button>
+      </div>
+      <div class="status-note">הכפתור פותח את אפליקציית Stremio. אם כתבת שם, החיפוש הוא לפי שם. אחרת נפתח קטלוג Cinemeta לפי סגנון או לפי שנה (Cinemeta מאפשר אחד מהם בכל פעם; אם בחרת שניים, נפתח הסגנון).</div>
+    </div>
+
     <div class="status-note" id="catalogStatus">טוען את הקטלוג הרשמי של Stremio...</div>
 
     <div class="filters" id="filterBar">
@@ -508,6 +528,31 @@
       builder: /build your own|custom catalogs?|create (your own |custom |personali[sz]ed )?catalogs?|personali[sz]ed (movie|catalogs?)|genre filter|filter[^.]{0,40}genre|by genre|genre catalogs?|browse movies by/i,
       new: /now playing|in cinemas|in theaters|in theatres|new releases?|upcoming|recent releases|box office|trending/i
     };
+
+    (function fillYears() {
+      const sel = document.getElementById("cSearchYear");
+      for (let y = new Date().getFullYear(); y >= 1950; y--) {
+        const o = document.createElement("option"); o.value = y; o.textContent = y; sel.appendChild(o);
+      }
+    })();
+
+    function openContentSearch() {
+      const name = document.getElementById("cSearchName").value.trim();
+      const type = document.getElementById("cSearchType").value;
+      const genre = document.getElementById("cSearchGenre").value;
+      const year = document.getElementById("cSearchYear").value;
+      let url;
+      if (name) {
+        url = "stremio:///search?search=" + encodeURIComponent(name);
+      } else {
+        const cin = encodeURIComponent("https://v3-cinemeta.strem.io/manifest.json");
+        if (genre) url = "stremio:///discover/" + cin + "/" + type + "/top?genre=" + encodeURIComponent(genre);
+        else if (year) url = "stremio:///discover/" + cin + "/" + type + "/year?genre=" + encodeURIComponent(year);
+        else url = "stremio:///discover/" + cin + "/" + type + "/top";
+      }
+      showToast("פותח את Stremio...");
+      window.location.href = url;
+    }
 
     function tagText(text) {
       return Object.keys(GENRE_RX).filter(g => GENRE_RX[g].test(text));
